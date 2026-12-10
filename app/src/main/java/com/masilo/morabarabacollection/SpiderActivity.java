@@ -119,6 +119,8 @@ public class SpiderActivity extends AppCompatActivity implements SpiderPanel.Spi
 
     @Override
     protected void onPause() {
+        ThreeDSceneView scene3D = findViewById(R.id.game_scene_3d);
+        if (scene3D != null) scene3D.onPause();
         super.onPause();
         if (spiderPanel != null) {
             spiderPanel.pause();
@@ -128,6 +130,8 @@ public class SpiderActivity extends AppCompatActivity implements SpiderPanel.Spi
     @Override
     protected void onResume() {
         super.onResume();
+        ThreeDSceneView scene3D = findViewById(R.id.game_scene_3d);
+        if (scene3D != null) scene3D.onResume();
         if (spiderPanel != null) {
             spiderPanel.resume();
         }

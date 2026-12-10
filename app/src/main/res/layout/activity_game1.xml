@@ -58,6 +58,17 @@
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+    <!-- Transparent OpenGL overlay: 3D board and pieces; the panel remains the rules/input host. -->
+    <com.masilo.morabarabacollection.ThreeDSceneView
+        android:id="@+id/game_scene_3d"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/resume_button"

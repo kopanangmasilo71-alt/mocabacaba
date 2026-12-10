@@ -3,6 +3,7 @@ package com.masilo.morabarabacollection;
 import android.graphics.Canvas;
 import android.os.Build;
 import android.view.SurfaceHolder;
+import android.view.View;
 
 public class GameThread extends Thread {
     private final SurfaceHolder surfaceHolder;
@@ -89,6 +90,38 @@ public class GameThread extends Thread {
         }
     }
 
+    private View panelView() {
+        switch(name) {
+            case "gp1": return gamePanel;
+            case "sp": return spiderPanel;
+            case "rp": return rabbitPanel;
+            case "ap": return alquerquePanel;
+            case "gp2": return gamePanel2;
+            case "np": return normalPanel;
+            case "rp1": return rabbitPannel1;
+            case "rpm": return rabbitPanelMultiplayer;
+            default: return null;
+        }
+    }
+
+    private boolean has3DSceneOverlay() {
+        View panel=panelView();
+        return panel!=null && panel.getRootView().findViewById(R.id.game_scene_3d)!=null;
+    }
+
+    private void renderPanel(Canvas canvas) {
+        switch(name) {
+            case "gp1": gamePanel.render(canvas); break;
+            case "sp": spiderPanel.render(canvas); break;
+            case "rp": rabbitPanel.render(canvas); break;
+            case "ap": alquerquePanel.render(canvas); break;
+            case "gp2": gamePanel2.render(canvas); break;
+            case "np": normalPanel.render(canvas); break;
+            case "rp1": rabbitPannel1.render(canvas); break;
+            case "rpm": rabbitPanelMultiplayer.render(canvas); break;
+        }
+    }
+
     @Override
     public void run() {
         while (running) {
@@ -100,28 +133,14 @@ public class GameThread extends Thread {
             
             Canvas canvas = null;
             try {
-                // Restore hardware acceleration for smooth 60fps performance.
-                // The native crashes were likely due to 0-size parameters in shaders,
-                // which have been fixed in the drawing classes.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    canvas = surfaceHolder.lockHardwareCanvas();
+                if (has3DSceneOverlay()) {
+                    // The OpenGL renderer now owns the visible board. Update only
+                    // model/selection state here; do not rasterize a second scene.
+                    synchronized (surfaceHolder) { renderPanel(null); }
                 } else {
-                    canvas = surfaceHolder.lockCanvas();
-                }
-
-                if (canvas != null) {
-                    synchronized (surfaceHolder) {
-                        switch (name) {
-                            case "gp1": gamePanel.render(canvas); break;
-                            case "sp": spiderPanel.render(canvas); break;
-                            case "rp": rabbitPanel.render(canvas); break;
-                            case "ap": alquerquePanel.render(canvas); break;
-                            case "gp2": gamePanel2.render(canvas); break;
-                            case "np": normalPanel.render(canvas); break;
-                            case "rp1": rabbitPannel1.render(canvas); break;
-                            case "rpm": rabbitPanelMultiplayer.render(canvas); break;
-                        }
-                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) canvas = surfaceHolder.lockHardwareCanvas();
+                    else canvas = surfaceHolder.lockCanvas();
+                    if (canvas != null) synchronized (surfaceHolder) { renderPanel(canvas); }
                 }
             } catch (Exception e) {
                 // Ignore rendering errors on single frames

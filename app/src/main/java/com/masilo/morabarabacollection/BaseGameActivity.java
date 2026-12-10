@@ -30,6 +30,8 @@ public abstract class BaseGameActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        ThreeDSceneView scene3D = findViewById(R.id.game_scene_3d);
+        if (scene3D != null) scene3D.onResume();
         // Re-load and re-apply in case settings changed
         GameData.getInstance().load(this);
         applyLocale(this, GameData.getInstance().getLanguage());
@@ -40,6 +42,13 @@ public abstract class BaseGameActivity extends AppCompatActivity {
             AdManager.getInstance().loadRewardedAd(this);
             AdManager.getInstance().loadRewardedInterstitialAd(this);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        ThreeDSceneView scene3D = findViewById(R.id.game_scene_3d);
+        if (scene3D != null) scene3D.onPause();
+        super.onPause();
     }
 
     /**

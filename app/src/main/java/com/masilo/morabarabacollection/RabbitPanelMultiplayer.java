@@ -578,11 +578,26 @@ public class RabbitPanelMultiplayer extends SurfaceView implements SurfaceHolder
         bgCanvas.drawRect(0, 0, width, height, p);
     }
 
+    public void update3DVisuals() {
+        for(Circle circle:circleArray) if(circle!=null) {
+            boolean target=clickedPiece!=null && circle.getPiece()==null
+                    && (!shouldCheckInvalidMoves() || isValidMove(clickedPiece,circle));
+            circle.setIsTarget(target,clickedPiece==null?0xFF70DDB5:clickedPiece.getHighlightColor());
+        }
+        for(Piece p:blackPieces)if(p!=null)p.setTurn(rabbitTurn);
+        if(whitePieces!=null)for(Piece p:whitePieces)if(p!=null)p.setTurn(dogTurn);
+        ThreeDSceneView.syncFromPanel(this,circleArray,lineArray,blackPieces,whitePieces);
+    }
+
     public void render(Canvas canvas) {
+        if(canvas==null){update3DVisuals();return;}
+        ThreeDSceneView.syncFromPanel(this, circleArray, lineArray, blackPieces, whitePieces);
         if (canvas == null) return;
 
         if (backgroundBitmap != null && !backgroundBitmap.isRecycled()) canvas.drawBitmap(backgroundBitmap, 0, 0, null);
         else canvas.drawRect(0, 0, getWidth(), getHeight(), backgroundPaint);
+
+        RabbitRenderHelper.drawBoardPlayMat(canvas, circleArray, boardMatPaint, boardMatShadowPaint);
 
         // Dynamically highlight valid lines relative to current clicked piece
         for (Line line : lineArray) {

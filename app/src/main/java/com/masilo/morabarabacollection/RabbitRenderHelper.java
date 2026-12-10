@@ -73,46 +73,56 @@ final class RabbitRenderHelper {
     static void drawBoardPlayMat(Canvas canvas, Circle[] circles, Paint matPaint, Paint shadowPaint) {
         if (circles == null || circles.length == 0) return;
 
-        float minX = Float.MAX_VALUE;
-        float maxX = -Float.MAX_VALUE;
-        float minY = Float.MAX_VALUE;
-        float maxY = -Float.MAX_VALUE;
+        float minX = Float.MAX_VALUE, maxX = -Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         int count = 0;
         for (Circle c : circles) {
             if (c == null || c.getRadius() <= 0) continue;
-            minX = Math.min(minX, c.getX());
-            maxX = Math.max(maxX, c.getX());
-            minY = Math.min(minY, c.getY());
-            maxY = Math.max(maxY, c.getY());
+            minX = Math.min(minX, c.getX()); maxX = Math.max(maxX, c.getX());
+            minY = Math.min(minY, c.getY()); maxY = Math.max(maxY, c.getY());
             count++;
         }
         if (count == 0) return;
 
         float pad = 56f;
         RectF mat = new RectF(minX - pad, minY - pad - 24f, maxX + pad, maxY + pad + 16f);
-        float cx = mat.centerX();
-        float cy = mat.centerY();
+        float cx = mat.centerX(), cy = mat.centerY();
+        float radius = 38f;
 
+        // Layered lower lip creates a visible front face, so the board reads as
+        // a solid raised slab rather than a flat painted rectangle.
         shadowPaint.setStyle(Paint.Style.FILL);
-        shadowPaint.setColor(0x55000000);
-        canvas.drawRoundRect(mat.left + 6, mat.top + 10, mat.right + 6, mat.bottom + 10, 42, 42, shadowPaint);
-
-        matPaint.setShader(new LinearGradient(cx, mat.top, cx, mat.bottom,
-                new int[]{0xFF6D4C41, 0xFF5D4037, 0xFF4E342E},
-                new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+        shadowPaint.setColor(0x66000000);
+        canvas.drawRoundRect(mat.left + 8, mat.top + 18, mat.right + 8, mat.bottom + 18, radius, radius, shadowPaint);
         matPaint.setStyle(Paint.Style.FILL);
-        canvas.drawRoundRect(mat, 38, 38, matPaint);
+        matPaint.setShader(new LinearGradient(cx, mat.top, cx, mat.bottom + 18,
+                new int[]{0xFF3D2924, 0xFF2E1D19, 0xFF17100E}, null, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(mat.left + 2, mat.top + 7, mat.right + 2, mat.bottom + 15, radius, radius, matPaint);
 
+        // Warm bronze bevel catches the overhead light around the playable inset.
+        RectF rim = new RectF(mat.left, mat.top, mat.right, mat.bottom + 7);
+        matPaint.setShader(new LinearGradient(mat.left, mat.top, mat.right, mat.bottom,
+                new int[]{0xFFD0A26C, 0xFF765039, 0xFF3A2921}, null, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(rim, radius, radius, matPaint);
+
+        RectF inset = new RectF(mat.left + 8, mat.top + 8, mat.right - 8, mat.bottom - 2);
+        matPaint.setShader(new LinearGradient(cx, inset.top, cx, inset.bottom,
+                new int[]{0xFF755541, 0xFF5A4032, 0xFF463126}, null, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(inset, radius - 8, radius - 8, matPaint);
+
+        // Fine inset keyline and top-edge specular strip sell the bevel without
+        // adding distracting decoration behind the pieces and paths.
         matPaint.setShader(null);
         matPaint.setStyle(Paint.Style.STROKE);
-        matPaint.setStrokeWidth(4f);
-        matPaint.setColor(0x66FFFFFF);
-        canvas.drawRoundRect(mat.left + 2, mat.top + 2, mat.right - 2, mat.bottom - 2, 36, 36, matPaint);
-
-        matPaint.setColor(0x44000000);
-        matPaint.setStrokeWidth(6f);
-        canvas.drawRoundRect(mat.left + 4, mat.top + 4, mat.right - 4, mat.bottom - 4, 34, 34, matPaint);
+        matPaint.setStrokeWidth(2f);
+        matPaint.setColor(0x77E7C89D);
+        canvas.drawRoundRect(inset, radius - 8, radius - 8, matPaint);
+        matPaint.setStyle(Paint.Style.STROKE);
+        matPaint.setStrokeWidth(3f);
+        matPaint.setColor(0x66FFF0D8);
+        canvas.drawLine(mat.left + radius, mat.top + 4, mat.right - radius, mat.top + 4, matPaint);
         matPaint.setShader(null);
+        matPaint.setStyle(Paint.Style.FILL);
     }
 
     /** Alpha for pieces on the inactive side during turn handoff. */

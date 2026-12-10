@@ -270,7 +270,24 @@ public class SpiderPanel extends SurfaceView implements SurfaceHolder.Callback {
         }
     }
 
+    public void update3DVisuals() {
+        for(Line line:lineArray)if(line!=null)line.setHighlighted(true);
+        for(Circle circle:circleArray)if(circle!=null) {
+            boolean target=currentPhase==GamePhase.MOVING && selectedPiece!=null && isValidMove(selectedPiece,circle);
+            circle.setIsTarget(target,selectedPiece==null?0xFF70DDB5:selectedPiece.getHighlightColor());
+        }
+        for(Piece p:blackPieces)if(p!=null)p.setHighlighted(p==selectedPiece);
+        for(Piece p:whitePieces)if(p!=null)p.setHighlighted(p==selectedPiece);
+        if(currentPhase==GamePhase.CAPTURING_OPPONENT) {
+            Piece[] opponent=(currentPlayer==Player.BLACK)?whitePieces:blackPieces;
+            for(Piece p:opponent)if(p!=null && !isInGraveyard(p))p.setHighlighted(true);
+        }
+        ThreeDSceneView.syncFromPanel(this,circleArray,lineArray,blackPieces,whitePieces);
+    }
+
     public void render(Canvas canvas) {
+        if(canvas==null){update3DVisuals();return;}
+        ThreeDSceneView.syncFromPanel(this, circleArray, lineArray, blackPieces, whitePieces);
         if (canvas == null) return;
 
         // 1. Draw Base Background

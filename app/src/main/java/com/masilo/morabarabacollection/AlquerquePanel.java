@@ -584,7 +584,20 @@ public class AlquerquePanel extends SurfaceView implements SurfaceHolder.Callbac
     public void requestRender() {
         if (gameThread != null) gameThread.setDirty();
     }
+    public void update3DVisuals() {
+        for(Circle circle:circleArray) if(circle!=null) {
+            boolean valid=clickedPiece!=null && circle.getPiece()==null
+                    && (isPlacementPhase || isNeighbor(clickedPiece.getMyCircle(),circle));
+            circle.setIsTarget(valid,clickedPiece==null?0xFF70DDB5:clickedPiece.getHighlightColor());
+        }
+        for(Piece piece:player1Pieces) if(piece!=null) piece.setHighlighted(piece==clickedPiece);
+        for(Piece piece:player2Pieces) if(piece!=null) piece.setHighlighted(piece==clickedPiece);
+        ThreeDSceneView.syncFromPanel(this,circleArray,lineArray,player1Pieces,player2Pieces);
+    }
+
     public void render(Canvas canvas) {
+        if(canvas==null){update3DVisuals();return;}
+        ThreeDSceneView.syncFromPanel(this, circleArray, lineArray, player1Pieces, player2Pieces);
         if (canvas == null) return;
         canvas.drawRect(0, 0, getWidth(), getHeight(), backgroundPaint);
 

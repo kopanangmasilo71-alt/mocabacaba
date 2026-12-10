@@ -541,10 +541,25 @@ public class RabbitPannel1 extends SurfaceView implements SurfaceHolder.Callback
     private final Paint dustPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean dustInitialized = false;
 
+    public void update3DVisuals() {
+        for(Circle circle:circleArray) if(circle!=null) {
+            boolean target=clickedPiece!=null && circle.getPiece()==null
+                    && (!shouldCheckInvalidMoves() || isNeighbor(clickedPiece.getMyCircle(),circle));
+            circle.setIsTarget(target,clickedPiece==null?0xFF70DDB5:clickedPiece.getHighlightColor());
+        }
+        for(Piece p:blackPieces)if(p!=null)p.setTurn(!humanTurn);
+        if(whitePieces!=null)for(Piece p:whitePieces)if(p!=null)p.setTurn(humanTurn);
+        ThreeDSceneView.syncFromPanel(this,circleArray,lineArray,blackPieces,whitePieces);
+    }
+
     public void render(Canvas canvas) {
+        if(canvas==null){update3DVisuals();return;}
+        ThreeDSceneView.syncFromPanel(this, circleArray, lineArray, blackPieces, whitePieces);
         if (canvas == null) return;
         if (backgroundBitmap != null && !backgroundBitmap.isRecycled()) canvas.drawBitmap(backgroundBitmap, 0, 0, null);
         else canvas.drawRect(0, 0, getWidth(), getHeight(), backgroundPaint);
+
+        RabbitRenderHelper.drawBoardPlayMat(canvas, circleArray, boardMatPaint, boardMatShadowPaint);
 
         // Dynamically highlight valid connecting lines relative to the currently active clicked piece
         for (Line line : lineArray) {

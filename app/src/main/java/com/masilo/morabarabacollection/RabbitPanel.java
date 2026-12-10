@@ -460,7 +460,21 @@ public class RabbitPanel extends SurfaceView implements SurfaceHolder.Callback {
         pause();
     }
 
+    public void update3DVisuals() {
+        for(Circle circle:circleArray) if(circle!=null) {
+            boolean target=clickedPiece!=null && circle.getPiece()==null
+                    && (!shouldCheckInvalidMoves() || isValidMove(clickedPiece,circle));
+            circle.setIsTarget(target,clickedPiece==null?0xFF70DDB5:clickedPiece.getHighlightColor());
+        }
+        for(Piece p:blackPieces) if(p!=null)p.setTurn(rabbitTurn);
+        boolean dogsTurn=!rabbitTurn && humanTurn;
+        if(whitePieces!=null)for(Piece p:whitePieces)if(p!=null)p.setTurn(dogsTurn);
+        ThreeDSceneView.syncFromPanel(this,circleArray,lineArray,blackPieces,whitePieces);
+    }
+
     public void render(Canvas canvas) {
+        if(canvas==null){update3DVisuals();return;}
+        ThreeDSceneView.syncFromPanel(this, circleArray, lineArray, blackPieces, whitePieces);
         if (canvas == null) return;
         if (backgroundBitmap != null && !backgroundBitmap.isRecycled()) canvas.drawBitmap(backgroundBitmap, 0, 0, null);
         else canvas.drawRect(0, 0, getWidth(), getHeight(), backgroundPaint);

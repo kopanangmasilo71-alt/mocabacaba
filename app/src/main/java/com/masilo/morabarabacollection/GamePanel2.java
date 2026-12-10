@@ -449,7 +449,20 @@ public class GamePanel2 extends SurfaceView implements SurfaceHolder.Callback {
         pause();
     }
 
+    public void update3DVisuals() {
+        Piece selected=gameClickHandler==null?null:gameClickHandler.clickedPiece;
+        for(Circle circle:circleArray) if(circle!=null) {
+            boolean target=selected!=null && circle.getPiece()==null && gameClickHandler.isValidMove(selected,circle);
+            circle.setIsTarget(target,selected==null?0xFF70DDB5:selected.getHighlightColor());
+        }
+        for(Piece p:blackPieces) if(p!=null)p.setHighlighted(p==selected);
+        for(Piece p:whitePieces) if(p!=null)p.setHighlighted(p==selected);
+        ThreeDSceneView.syncFromPanel(this,circleArray,lineArray,blackPieces,whitePieces);
+    }
+
     public void render(Canvas canvas) {
+        if(canvas==null){update3DVisuals();return;}
+        ThreeDSceneView.syncFromPanel(this, circleArray, lineArray, blackPieces, whitePieces);
         if (canvas != null) {
             canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
 

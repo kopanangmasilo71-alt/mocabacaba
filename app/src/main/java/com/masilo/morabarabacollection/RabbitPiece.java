@@ -23,6 +23,7 @@ public class RabbitPiece extends Piece {
     private final Paint eyeIrisPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint eyePupilPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint nosePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint teamAccentPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint whiskerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint componentShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -100,18 +101,21 @@ public class RabbitPiece extends Piece {
         leftInnerEarPath.cubicTo(-r * 0.15f, -r * 2.35f, -r * 0.15f, -r * 1.4f, -r * 0.12f, -r * 0.75f);
         leftInnerEarPath.close();
 
-        // Right Long Ear
+        // The right ear folds outward, giving the silhouette a livelier, less
+        // perfectly mirrored character read at small board-piece sizes.
         rightEarPath.reset();
         rightEarPath.moveTo(r * 0.35f, -r * 0.65f);
-        rightEarPath.cubicTo(r * 0.8f, -r * 1.6f, r * 0.9f, -r * 2.5f, r * 0.4f, -r * 2.6f);
-        rightEarPath.cubicTo(r * 0.05f, -r * 2.5f, r * 0.05f, -r * 1.4f, r * 0.05f, -r * 0.65f);
+        rightEarPath.cubicTo(r * 0.78f, -r * 1.25f, r * 1.42f, -r * 1.72f, r * 1.30f, -r * 2.02f);
+        rightEarPath.cubicTo(r * 1.15f, -r * 2.36f, r * 0.55f, -r * 2.28f, r * 0.22f, -r * 1.95f);
+        rightEarPath.cubicTo(r * 0.08f, -r * 1.52f, r * 0.08f, -r * 1.0f, r * 0.05f, -r * 0.65f);
         rightEarPath.close();
 
-        // Right Inner Ear
+        // Inset follows the folded ear contour so the pink never spills over its rim.
         rightInnerEarPath.reset();
-        rightInnerEarPath.moveTo(r * 0.32f, -r * 0.75f);
-        rightInnerEarPath.cubicTo(r * 0.65f, -r * 1.5f, r * 0.75f, -r * 2.35f, r * 0.4f, -r * 2.45f);
-        rightInnerEarPath.cubicTo(r * 0.15f, -r * 2.35f, r * 0.15f, -r * 1.4f, r * 0.12f, -r * 0.75f);
+        rightInnerEarPath.moveTo(r * 0.38f, -r * 0.88f);
+        rightInnerEarPath.cubicTo(r * 0.76f, -r * 1.35f, r * 1.25f, -r * 1.78f, r * 1.17f, -r * 2.00f);
+        rightInnerEarPath.cubicTo(r * 1.06f, -r * 2.20f, r * 0.62f, -r * 2.12f, r * 0.35f, -r * 1.88f);
+        rightInnerEarPath.cubicTo(r * 0.22f, -r * 1.5f, r * 0.18f, -r * 1.05f, r * 0.15f, -r * 0.83f);
         rightInnerEarPath.close();
 
         // Fluffy Cotton Tail
@@ -136,6 +140,11 @@ public class RabbitPiece extends Piece {
             lightColor = 0xFFFFFFFF; // Crisp White Highlight
             darkColor  = 0xFFBFC0C7; // Metallic Shadow Grey
         }
+
+        // Bright, configurable team accent remains visible even when the coat
+        // colors are intentionally neutral and naturalistic.
+        teamAccentPaint.setStyle(Paint.Style.FILL);
+        teamAccentPaint.setColor(getHighlightColor());
 
         // Multi-stop radial gradients for advanced spherical volume
         bodyPaint.setShader(new RadialGradient(-r * 0.2f, -r * 0.3f, r * 1.6f,
@@ -206,7 +215,7 @@ public class RabbitPiece extends Piece {
         float shadowScale = 1.0f - (fOff / 60f);
         canvas.save();
         canvas.scale(shadowScale, 0.38f * shadowScale);
-        canvas.drawCircle(0, r * 2.2f, r * 1.4f, shadowPaint);
+        canvas.drawCircle(0, r * 1.22f, r * 1.18f, shadowPaint);
         canvas.restore();
 
         // Draw Tail (with ambient outline)
@@ -289,6 +298,16 @@ public class RabbitPiece extends Piece {
         canvas.drawLine(r * 0.35f, r * 0.46f, r * 1.1f, r * 0.52f, whiskerPaint);
         canvas.drawLine(r * 0.35f, r * 0.54f, r * 1.0f, r * 0.78f, whiskerPaint);
 
+        // Tiny team-colored neck rosette: a clear side identifier that does not
+        // rely on coat color or tiny text/icons.
+        float rosetteY = r * 0.79f;
+        canvas.drawCircle(-r * 0.15f, rosetteY, r * 0.105f, teamAccentPaint);
+        canvas.drawCircle(r * 0.15f, rosetteY, r * 0.105f, teamAccentPaint);
+        canvas.drawCircle(0, rosetteY, r * 0.115f, teamAccentPaint);
+        canvas.drawCircle(-r * 0.15f, rosetteY, r * 0.105f, outlinePaint);
+        canvas.drawCircle(r * 0.15f, rosetteY, r * 0.105f, outlinePaint);
+        canvas.drawCircle(0, rosetteY, r * 0.115f, outlinePaint);
+
         // Twitching Nose
         canvas.save();
         canvas.translate(0, r * 0.28f);
@@ -322,9 +341,26 @@ public class RabbitPiece extends Piece {
 
     @Override
     public boolean isClicked(float touchX, float touchY) {
-        float dx = touchX - getX();
-        float dy = touchY - getY();
+        // Test against the complete illustrated silhouette, not just the small head
+        // circle: the tall ears are a prominent and tappable part of the rabbit.
         float r = getOuterRadius();
-        return (dx * dx + dy * dy) <= (r * r * 3.8f); // High generosity interaction box
+        if (r <= 0f) return false;
+        float scale = Math.max(0.01f, getTotalScale());
+        float dx = touchX - getX();
+        float dy = touchY - (getY() + getFloatOffset());
+
+        // Undo the same rotation/scale applied by draw() so the hit region follows
+        // the piece during move, selection, and idle animations.
+        double a = Math.toRadians(-getTotalRotation());
+        float localX = (float) ((dx * Math.cos(a) - dy * Math.sin(a)) / scale);
+        float localY = (float) ((dx * Math.sin(a) + dy * Math.cos(a)) / scale);
+        float x = localX / r;
+        float y = localY / r;
+
+        boolean head = (x * x) / (1.2f * 1.2f) + ((y - 0.05f) * (y - 0.05f)) / (1.05f * 1.05f) <= 1.35f;
+        boolean ears = (x >= -0.98f && x <= 0.98f && y >= -2.8f && y <= -0.45f)
+                || (x >= 0.05f && x <= 1.48f && y >= -2.55f && y <= -0.45f);
+        boolean whiskers = Math.abs(x) <= 1.22f && y >= 0.15f && y <= 0.85f;
+        return head || ears || whiskers;
     }
 }

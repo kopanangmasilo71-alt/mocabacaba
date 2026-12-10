@@ -17,6 +17,7 @@ public class DogPiece extends Piece {
 
     private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint earPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint innerEarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint snoutPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint detailPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -24,6 +25,7 @@ public class DogPiece extends Piece {
     private final Paint whiskerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint collarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint furTexturePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint coatMarkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint eyeIrisPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint eyePupilPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tagPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -42,10 +44,6 @@ public class DogPiece extends Piece {
     private float lastRadius = -1;
     private int dogVariant;
 
-    private static final int[] COLLAR_VARIANTS = {
-            0xFF1565C0, 0xFFC62828, 0xFF2E7D32, 0xFF6A1B9A, 0xFFEF6C00, 0xFF00838F
-    };
-
     public DogPiece(PointF position, boolean isBlack) {
         super(position, isBlack);
         initPaints();
@@ -56,6 +54,8 @@ public class DogPiece extends Piece {
         lastRadius = -1;
     }
 
+    public int getDogVariant() { return dogVariant; }
+
     private void initPaints() {
         // Sophisticated board game outlines
         outlinePaint.setStyle(Paint.Style.STROKE);
@@ -65,6 +65,8 @@ public class DogPiece extends Piece {
 
         detailPaint.setStyle(Paint.Style.FILL);
         detailPaint.setColor(Color.WHITE);
+        innerEarPaint.setStyle(Paint.Style.FILL);
+        innerEarPaint.setColor(0xB7D98278); // Muted rose, softly blended into the coat
         
         shadowPaint.setStyle(Paint.Style.FILL);
         
@@ -79,6 +81,7 @@ public class DogPiece extends Piece {
 
         furTexturePaint.setStyle(Paint.Style.STROKE);
         furTexturePaint.setColor(0x28000000);
+        coatMarkPaint.setStyle(Paint.Style.FILL);
 
         eyeIrisPaint.setStyle(Paint.Style.FILL);
         eyeIrisPaint.setColor(0xFFC67A25); // Alert amber/brown eyes for hounds
@@ -185,11 +188,10 @@ public class DogPiece extends Piece {
                 new float[]{0.55f, 1.0f}, Shader.TileMode.CLAMP));
         shadowPaint.setMaskFilter(new BlurMaskFilter(16, BlurMaskFilter.Blur.NORMAL));
 
-        if (isBlack()) {
-            collarPaint.setColor(0xFFC62828);
-        } else {
-            collarPaint.setColor(COLLAR_VARIANTS[dogVariant % COLLAR_VARIANTS.length]);
-        }
+        // Team palette drives the collar, so level/player colors remain legible on
+        // the custom character renderer instead of silently reverting to defaults.
+        collarPaint.setColor(getBaseColor());
+        coatMarkPaint.setColor(isBlack() ? 0xB8E8E2D8 : 0xA83F2517);
     }
 
     @Override
@@ -233,7 +235,7 @@ public class DogPiece extends Piece {
         float shadowScale = 1.0f - (fOff / 60f);
         canvas.save();
         canvas.scale(shadowScale, 0.42f * shadowScale);
-        canvas.drawCircle(0, r * 1.9f, r * 1.4f, shadowPaint);
+        canvas.drawCircle(0, r * 1.08f, r * 1.18f, shadowPaint);
         canvas.restore();
 
         // Draw Ears (Casting internal shadow on head first)
@@ -244,6 +246,10 @@ public class DogPiece extends Piece {
         canvas.drawPath(leftEarPath, componentShadowPaint);
         canvas.restore();
         canvas.drawPath(leftEarPath, earPaint);
+        canvas.save();
+        canvas.scale(0.58f, 0.72f, -r * 0.96f, r * 0.08f);
+        canvas.drawPath(leftEarPath, innerEarPaint);
+        canvas.restore();
         canvas.drawPath(leftEarPath, outlinePaint);
         canvas.restore();
 
@@ -254,12 +260,34 @@ public class DogPiece extends Piece {
         canvas.drawPath(rightEarPath, componentShadowPaint);
         canvas.restore();
         canvas.drawPath(rightEarPath, earPaint);
+        canvas.save();
+        canvas.scale(0.58f, 0.72f, r * 0.96f, r * 0.08f);
+        canvas.drawPath(rightEarPath, innerEarPaint);
+        canvas.restore();
         canvas.drawPath(rightEarPath, outlinePaint);
         canvas.restore();
 
         // Draw Head Oval
         canvas.drawPath(dogHeadPath, bodyPaint);
         canvas.drawPath(dogHeadPath, outlinePaint);
+
+        // A small coat marking gives every hound a readable identity without
+        // obscuring its face. The pattern is stable per piece across redraws.
+        switch (dogVariant % 4) {
+            case 0: // narrow forehead blaze
+                canvas.drawOval(-r * 0.12f, -r * 0.70f, r * 0.12f, -r * 0.28f, coatMarkPaint);
+                break;
+            case 1: // classic eye patch
+                canvas.drawOval(-r * 0.66f, -r * 0.38f, -r * 0.24f, r * 0.08f, coatMarkPaint);
+                break;
+            case 2: // cheek marking
+                canvas.drawOval(r * 0.52f, r * 0.20f, r * 0.82f, r * 0.48f, coatMarkPaint);
+                break;
+            default: // two subtle brow spots
+                canvas.drawCircle(-r * 0.48f, -r * 0.55f, r * 0.12f, coatMarkPaint);
+                canvas.drawCircle(r * 0.48f, -r * 0.55f, r * 0.12f, coatMarkPaint);
+                break;
+        }
 
         // Fur textures
         canvas.drawPath(furPath, furTexturePaint);
@@ -356,9 +384,22 @@ public class DogPiece extends Piece {
 
     @Override
     public boolean isClicked(float touchX, float touchY) {
-        float dx = touchX - getX();
-        float dy = touchY - getY();
+        // Follow the full dog silhouette (including floppy ears) through the same
+        // scale, float and rotation transforms used for rendering.
         float r = getOuterRadius();
-        return (dx * dx + dy * dy) <= (r * r * 3.6f);
+        if (r <= 0f) return false;
+        float scale = Math.max(0.01f, getTotalScale());
+        float dx = touchX - getX();
+        float dy = touchY - (getY() + getFloatOffset());
+        double a = Math.toRadians(-getTotalRotation());
+        float x = (float) ((dx * Math.cos(a) - dy * Math.sin(a)) / (scale * r));
+        float y = (float) ((dx * Math.sin(a) + dy * Math.cos(a)) / (scale * r));
+
+        // Slightly generous rounded silhouette to keep taps forgiving without
+        // allowing the empty corners of a large bounding box to steal board taps.
+        boolean head = (x * x) / (1.08f * 1.08f) + (y * y) / (0.92f * 0.92f) <= 1.25f;
+        boolean leftEar = x >= -1.48f && x <= -0.52f && y >= -0.78f && y <= 0.9f;
+        boolean rightEar = x >= 0.52f && x <= 1.48f && y >= -0.78f && y <= 0.9f;
+        return head || leftEar || rightEar;
     }
 }

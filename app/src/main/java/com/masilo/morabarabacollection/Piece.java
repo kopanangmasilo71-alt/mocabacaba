@@ -112,6 +112,8 @@ public class Piece {
         this.iconType = type;
     }
 
+    public IconType getIconType() { return iconType; }
+
     public void updatePaints() {
         // Minimum radius to avoid Skia native crashes during bounds computation
         float r = Math.max(outerRadius, 1.0f);
